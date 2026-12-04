@@ -14,7 +14,7 @@ solution_files:
 user_test_files:
 - test_user.cpp
 env:
-  base_image: ubuntu24-cpp17
+  base_image: cpp
   apt: []
   pip: []
   env: {}
