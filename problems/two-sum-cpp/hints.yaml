@@ -1,0 +1,15 @@
+level1: |
+  Use a hash map (`std::unordered_map`) to remember previously visited values and their indices
+  so each complement lookup takes O(1) average time.
+level2: |
+  Cast `target` and `nums[i]` to `int64_t` before subtracting (`target64 - val`) to avoid
+  signed 32-bit overflow when `nums[i]` is `INT_MIN` or `INT_MAX`.
+  Also check the map before inserting `nums[i]` so the same index is never reused.
+level3: |
+  Outline:
+  1. `std::unordered_map<int64_t, int> seen; seen.reserve(nums.size());`
+  2. Loop `i` from `0` to `nums.size() - 1`:
+     - Compute `int64_t need = int64_t(target) - int64_t(nums[i])`.
+     - If `seen.find(need) != seen.end()`, return `{it->second, i}`.
+     - Set `seen[nums[i]] = i`.
+  Add tests in `test_user.cpp` for duplicates, negatives, zeros, and `INT_MIN`/`INT_MAX`.

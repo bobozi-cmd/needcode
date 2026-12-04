@@ -1,0 +1,15 @@
+level1: |
+  Think about what value you need to have seen earlier when visiting `nums[i]`.
+  Which data structure lets you check whether that complement exists in O(1) average time?
+level2: |
+  Do a single pass storing `value -> index` in a hash map (`dict`).
+  Check if `target - nums[i]` is already in the map BEFORE inserting `nums[i]`,
+  which naturally prevents reusing the same index while still handling duplicate values like `[3, 3]`.
+level3: |
+  Algorithm outline:
+  1. Initialize `seen = {}`.
+  2. For each `(i, x)` in `enumerate(nums)`:
+     - Let `need = target - x`.
+     - If `need in seen`, return `[seen[need], i]`.
+     - Otherwise store `seen[x] = i`.
+  Make sure your `test_user.py` checks duplicate values, negatives, zeros, and non-reusable half-targets (e.g. `[5, 2, 8]` with `target=10`).

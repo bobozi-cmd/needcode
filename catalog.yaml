@@ -1,0 +1,28 @@
+version: "1"
+branch: "QBank"
+problems:
+  - id: two-sum-py
+    title: Two Sum (Python)
+    type: standard
+    difficulty: easy
+    estimated_minutes: 15
+    language: python
+    tags:
+      - array
+      - hash-table
+    summary: Find two distinct indices whose elements add up to target in O(n) time.
+    parent_id: null
+    path: problems/two-sum-py
+
+  - id: two-sum-cpp
+    title: Two Sum (C++17)
+    type: standard
+    difficulty: easy
+    estimated_minutes: 15
+    language: cpp
+    tags:
+      - array
+      - hash-table
+    summary: Find two distinct indices whose elements add up to target in O(n) time (C++17).
+    parent_id: null
+    path: problems/two-sum-cpp

@@ -1,0 +1,26 @@
+id: two-sum-cpp
+title: Two Sum (C++17)
+type: standard
+difficulty: easy
+estimated_minutes: 15
+language: cpp
+tags:
+  - array
+  - hash-table
+summary: Find two distinct indices whose elements add up to target in O(n) time (C++17).
+parent_id: null
+solution_files:
+  - solution.hpp
+user_test_files:
+  - test_user.cpp
+env:
+  base_image: ubuntu24-py312
+  apt:
+    - g++
+  pip: []
+  env: {}
+  gpus: null
+commands:
+  build: ""
+  user_test: "g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test && /tmp/nc_user_test"
+  verify_test: "g++ -std=c++17 -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test && /tmp/nc_verify_test"

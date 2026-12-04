@@ -1,0 +1,25 @@
+id: two-sum-py
+title: Two Sum (Python)
+type: standard
+difficulty: easy
+estimated_minutes: 15
+language: python
+tags:
+  - array
+  - hash-table
+summary: Find two distinct indices whose elements add up to target in O(n) time.
+parent_id: null
+solution_files:
+  - solution.py
+user_test_files:
+  - test_user.py
+env:
+  base_image: ubuntu24-py312
+  apt: []
+  pip: []
+  env: {}
+  gpus: null
+commands:
+  build: ""
+  user_test: "python3 -m unittest test_user.py -v"
+  verify_test: "python3 -m unittest test_verify.py -v"
