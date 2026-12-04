@@ -15,7 +15,8 @@ from typing import Any
 import yaml
 
 from needcode.exceptions import RuntimeExecutionError
-from needcode.models.config import AppConfig
+from needcode.models.config import AppConfig, DEFAULT_CODE_ENV_BRANCH, DEFAULT_CODE_ENV_REPO
+from needcode.paths import get_paths
 from needcode.models.practice import TestRunResult
 from needcode.models.problem import ProblemSpec
 
@@ -76,12 +77,16 @@ class PokeyRunner:
             ) from exc
 
         docker = DockerBackend(binary=self.docker_binary)
-        registry_kwargs: dict[str, Any] = {"docker": docker}
-        if self.config.docker.base_images_repo:
-            registry_kwargs["repo_url"] = self.config.docker.base_images_repo
-        if self.config.docker.base_images_branch:
-            registry_kwargs["branch"] = self.config.docker.base_images_branch
-        registry = BaseImageRegistry(**registry_kwargs)
+        repo_url = self.config.docker.base_images_repo or DEFAULT_CODE_ENV_REPO
+        branch = self.config.docker.base_images_branch or DEFAULT_CODE_ENV_BRANCH
+        digest = hashlib.sha256(f"{repo_url}#{branch}".encode("utf-8")).hexdigest()[:12]
+        cache_dir = get_paths().cache_dir / "code-env" / f"{branch}-{digest}"
+        registry = BaseImageRegistry(
+            repo_url=repo_url,
+            branch=branch,
+            cache_dir=cache_dir,
+            docker=docker,
+        )
         self._client = PokeyClient(docker=docker, registry=registry)
         return self._client
 
@@ -105,10 +110,9 @@ class PokeyRunner:
         base_spec = self.resolve_base_image(problem)
 
         base_block: dict[str, Any] = {
-            "branch": self.config.docker.base_images_branch or "base-images",
+            "repo_url": self.config.docker.base_images_repo or DEFAULT_CODE_ENV_REPO,
+            "branch": self.config.docker.base_images_branch or DEFAULT_CODE_ENV_BRANCH,
         }
-        if self.config.docker.base_images_repo:
-            base_block["repo_url"] = self.config.docker.base_images_repo
 
         # Allow raw Docker image refs (e.g., `ubuntu:24.04` or `pokeymans-base/...:latest`)
         if "/" in base_spec or base_spec.startswith("ubuntu:"):

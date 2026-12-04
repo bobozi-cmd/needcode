@@ -24,7 +24,7 @@ You MUST respond with a single valid JSON object (no surrounding prose) matching
   "solution_files": ["solution.py"],
   "user_test_files": ["test_user.py"],
   "env": {
-    "base_image": "ubuntu24-py312",
+    "base_image": "python",
     "apt": [],
     "pip": []
   },
@@ -55,7 +55,7 @@ You MUST respond with a single valid JSON object (no surrounding prose) matching
 
 Strict engineering rules:
 1. For Python: use standard library `unittest` (zero external pip dependencies). Starter solution MUST raise `NotImplementedError` or return a dummy wrong value so starter FAILS `verify_test`.
-2. For C++: use `env.base_image: "ubuntu24-cpp17"` with `env.apt: []` (g++-13, clang, cmake, ninja, gdb, valgrind are preinstalled), C++17 (`g++ -std=c++17 -O2 -Wall -Wextra`), header-only or single translation unit, and zero external test frameworks (plain `<cassert>` / helper assertions returning non-zero on failure). Keep `commands.build: ""` and compile inside `user_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test && /tmp/nc_user_test`) and `verify_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test && /tmp/nc_verify_test`) so both commands are self-contained.
+2. For C++: use `env.base_image: "cpp"` with `env.apt: []` (g++-13, clang, cmake, ninja, gdb, valgrind are preinstalled), C++17 (`g++ -std=c++17 -O2 -Wall -Wextra`), header-only or single translation unit, and zero external test frameworks (plain `<cassert>` / helper assertions returning non-zero on failure). Keep `commands.build: ""` and compile inside `user_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test && /tmp/nc_user_test`) and `verify_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test && /tmp/nc_verify_test`) so both commands are self-contained.
 3. `reference_files` MUST pass BOTH `user_test` and `verify_test` 100%.
 4. `starter_files` MUST compile cleanly and FAIL `verify_test`.
 5. `verify_test_files_content` MUST thoroughly test normal cases, edge cases (empty/min/max/duplicates/negatives), and at least one larger performance/stress sanity case.
@@ -69,7 +69,7 @@ def build_generate_messages(
     difficulty: str = "medium",
     estimated_minutes: int = 30,
     parent_problem: ProblemSpec | None = None,
-    base_image: str = "ubuntu24-py312",
+    base_image: str = "python",
 ) -> list[dict[str, str]]:
     parent_ctx = ""
     if parent_problem is not None:
@@ -88,7 +88,7 @@ def build_generate_messages(
         f"- Language: {language}\n"
         f"- Target difficulty: {difficulty}\n"
         f"- Estimated minutes: {estimated_minutes}\n"
-        f"- Default pokeymans base_image: {base_image}\n"
+        f"- NeedCode code-env base_image (available: python, cpp, cuda): {base_image}\n"
         f"{parent_ctx}\n"
         "Return ONLY the raw JSON object."
     )

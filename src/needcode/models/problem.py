@@ -21,7 +21,7 @@ class Difficulty(str, Enum):
 
 @dataclass
 class ProblemEnv:
-    base_image: str = "ubuntu24-py312"
+    base_image: str = "python"
     apt: list[str] = field(default_factory=list)
     pip: list[str] = field(default_factory=list)
     env: dict[str, str] = field(default_factory=dict)
@@ -39,7 +39,7 @@ class ProblemEnv:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ProblemEnv:
         return cls(
-            base_image=str(data.get("base_image") or "ubuntu24-py312"),
+            base_image=str(data.get("base_image") or "python"),
             apt=[str(x) for x in (data.get("apt") or [])],
             pip=[str(x) for x in (data.get("pip") or [])],
             env={str(k): str(v) for k, v in (data.get("env") or {}).items()},

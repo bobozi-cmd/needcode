@@ -50,6 +50,7 @@ history_app = typer.Typer(help="Practice History: view submissions and code diff
 config_app = typer.Typer(help="Settings: configure Docker/pokeymans, AI API, and AGENT.md.", no_args_is_help=True)
 ai_app = typer.Typer(help="AI API utilities.", no_args_is_help=True)
 agent_app = typer.Typer(help="External AI agent coaching file (AGENT.md) management.", no_args_is_help=True)
+env_app = typer.Typer(help="NeedCode base images (code-env branch: python, cpp, cuda).", no_args_is_help=True)
 
 app.add_typer(bank_app, name="bank")
 app.add_typer(author_app, name="author")
@@ -57,6 +58,7 @@ app.add_typer(history_app, name="history")
 app.add_typer(config_app, name="config")
 app.add_typer(ai_app, name="ai")
 app.add_typer(agent_app, name="agent")
+app.add_typer(env_app, name="env")
 
 
 def _format_duration(seconds: int) -> str:
@@ -1039,6 +1041,36 @@ def agent_sync(
     for path in written:
         console.print(f"[green]Generated[/green] {path}")
 
+
+
+@env_app.command("sync")
+def env_sync() -> None:
+    """Sync NeedCode's independent `code-env` base-images catalog."""
+    cfg = ConfigStore().load()
+    try:
+        with console.status(f"Syncing code-env ({cfg.docker.base_images_repo}#{cfg.docker.base_images_branch})..."):
+            cache_dir = PokeyRunner(cfg).sync_base_images()
+    except NeedCodeError as exc:
+        _handle_error(exc)
+    console.print(f"[green]Synced code-env catalog[/green] to `{cache_dir}`")
+
+
+@env_app.command("list")
+def env_list() -> None:
+    """List NeedCode's managed base images from the `code-env` branch."""
+    cfg = ConfigStore().load()
+    try:
+        images = PokeyRunner(cfg).list_base_images()
+    except NeedCodeError as exc:
+        _handle_error(exc)
+    table = Table(title=f"NeedCode Base Images ({cfg.docker.base_images_branch})")
+    table.add_column("Name", style="bold cyan", no_wrap=True)
+    table.add_column("OS", style="magenta")
+    table.add_column("Tags", style="dim")
+    table.add_column("Description")
+    for img in images:
+        table.add_row(img.full_name, img.os, ", ".join(img.tags), img.description)
+    console.print(table)
 
 def main() -> None:
     app()

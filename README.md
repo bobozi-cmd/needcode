@@ -103,8 +103,13 @@ needcode config show [--reveal-key]
 needcode config set ai.base_url https://api.openai.com/v1
 needcode config set ai.api_key sk-...
 needcode config set ai.model gpt-4o-mini
-needcode config set docker.default_base_image ubuntu24-py312
-needcode config set docker.force_base_image ubuntu24-cuda128-llm-py312
+needcode env sync
+needcode env list
+needcode config set docker.base_images_repo https://github.com/bobozi-cmd/needcode.git
+needcode config set docker.base_images_branch code-env
+needcode config set docker.default_base_image python
+needcode config set docker.default_cpp_base_image cpp
+needcode config set docker.default_cuda_base_image cuda
 needcode config set agent.coach_mode strict   # strict | pair | postmortem
 needcode doctor [--gpu] [--ai]
 needcode ai test
