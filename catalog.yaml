@@ -1,0 +1,69 @@
+version: '1'
+branch: code-env
+images:
+- name: python
+  tag: latest
+  description: NeedCode Python environment (Ubuntu 24.04 + Python 3.12 + CPU observability
+    & py-spy)
+  dockerfile: images/python/Dockerfile
+  meta: images/python/meta.yaml
+  registry_ref: ''
+  os: ubuntu:24.04
+  python: '3.12'
+  tags:
+  - needcode
+  - ubuntu
+  - python
+  - cpu
+  - perf
+- name: cpp
+  tag: latest
+  description: NeedCode C++ environment (Ubuntu 24.04 + GCC 13/C++17, Clang, clangd,
+    CMake, Ninja, GDB/LLDB, Valgrind)
+  dockerfile: images/cpp/Dockerfile
+  meta: images/cpp/meta.yaml
+  registry_ref: ''
+  os: ubuntu:24.04
+  python: ''
+  tags:
+  - needcode
+  - ubuntu
+  - cpp
+  - cpp17
+  - clangd
+  - cpu
+  - perf
+  vscode_extensions:
+  - llvm-vs-code-extensions.vscode-clangd
+  - ms-vscode.cmake-tools
+  - vadimcn.vscode-lldb
+  vscode_settings:
+    clangd.path: /usr/bin/clangd
+    clangd.arguments:
+    - --background-index
+    - --clang-tidy
+    - --completion-style=detailed
+    - --header-insertion=iwyu
+    - --compile-commands-dir=${workspaceFolder}/build
+    C_Cpp.intelliSenseEngine: disabled
+    cmake.generator: Ninja
+    cmake.configureSettings:
+      CMAKE_EXPORT_COMPILE_COMMANDS: 'ON'
+      CMAKE_CXX_STANDARD: '17'
+- name: cuda
+  tag: latest
+  description: NeedCode CUDA environment (Ubuntu 24.04 + CUDA 12.8.1 sm_120 + PyTorch
+    2.7.1 + Triton + flash-attn + nsys/ncu/py-spy)
+  dockerfile: images/cuda/Dockerfile
+  meta: images/cuda/meta.yaml
+  registry_ref: ''
+  os: ubuntu:24.04-cuda12.8
+  python: '3.12'
+  tags:
+  - needcode
+  - ubuntu
+  - cuda
+  - gpu
+  - python
+  - triton
+  - perf

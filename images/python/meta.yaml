@@ -1,0 +1,17 @@
+name: python
+tag: latest
+os: ubuntu:24.04
+python: '3.12'
+maintainer: needcode
+description: Ubuntu 24.04 + Python 3.12 with built-in CPU observability and py-spy
+  flamegraph tooling
+registry_ref: ''
+architectures:
+- linux/amd64
+perf_tools:
+- py-spy
+- htop
+- sysstat
+- strace
+- gdb
+origin_template: pokeymans:ubuntu24-py312

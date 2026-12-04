@@ -1,0 +1,47 @@
+name: cpp
+tag: latest
+os: ubuntu:24.04
+cpp_standard: c++17
+dev_user: dev
+maintainer: needcode
+description: Ubuntu 24.04 C++17 development base image with GCC 13, Clang, clangd,
+  CMake, Ninja, GDB/LLDB, and preconfigured VS Code clangd metadata
+registry_ref: ''
+architectures:
+- linux/amd64
+toolchain:
+- gcc-13
+- g++-13
+- clang
+- clangd
+- clang-format
+- clang-tidy
+- cmake
+- ninja
+- bear
+- gdb
+- lldb
+- valgrind
+perf_tools:
+- htop
+- sysstat
+- strace
+- valgrind
+vscode_extensions:
+- llvm-vs-code-extensions.vscode-clangd
+- ms-vscode.cmake-tools
+- vadimcn.vscode-lldb
+vscode_settings:
+  clangd.path: /usr/bin/clangd
+  clangd.arguments:
+  - --background-index
+  - --clang-tidy
+  - --completion-style=detailed
+  - --header-insertion=iwyu
+  - --compile-commands-dir=${workspaceFolder}/build
+  C_Cpp.intelliSenseEngine: disabled
+  cmake.generator: Ninja
+  cmake.configureSettings:
+    CMAKE_EXPORT_COMPILE_COMMANDS: 'ON'
+    CMAKE_CXX_STANDARD: '17'
+origin_template: pokeymans:ubuntu24-cpp17
