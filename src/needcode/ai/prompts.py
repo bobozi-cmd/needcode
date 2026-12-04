@@ -55,7 +55,7 @@ You MUST respond with a single valid JSON object (no surrounding prose) matching
 
 Strict engineering rules:
 1. For Python: use standard library `unittest` (zero external pip dependencies). Starter solution MUST raise `NotImplementedError` or return a dummy wrong value so starter FAILS `verify_test`.
-2. For C++: use C++17 (`g++ -std=c++17 -O2 -Wall -Wextra`) with `env.apt: ["g++"]`, header-only or single translation unit, and zero external test frameworks (plain `<cassert>` / helper assertions returning non-zero on failure). Keep `commands.build: ""` and compile inside `user_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test && /tmp/nc_user_test`) and `verify_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test && /tmp/nc_verify_test`) so both commands are self-contained.
+2. For C++: use `env.base_image: "ubuntu24-cpp17"` with `env.apt: []` (g++-13, clang, cmake, ninja, gdb, valgrind are preinstalled), C++17 (`g++ -std=c++17 -O2 -Wall -Wextra`), header-only or single translation unit, and zero external test frameworks (plain `<cassert>` / helper assertions returning non-zero on failure). Keep `commands.build: ""` and compile inside `user_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test && /tmp/nc_user_test`) and `verify_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test && /tmp/nc_verify_test`) so both commands are self-contained.
 3. `reference_files` MUST pass BOTH `user_test` and `verify_test` 100%.
 4. `starter_files` MUST compile cleanly and FAIL `verify_test`.
 5. `verify_test_files_content` MUST thoroughly test normal cases, edge cases (empty/min/max/duplicates/negatives), and at least one larger performance/stress sanity case.

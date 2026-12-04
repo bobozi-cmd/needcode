@@ -160,7 +160,7 @@ class AuthorService:
                 )
             shutil.rmtree(ddir)
 
-        base_img = self.config.docker.default_base_image
+        base_img = self.config.docker.default_base_image_for(lang)
         display_title = title or slug.replace("-", " ").title()
 
         if lang == "python":
@@ -232,7 +232,7 @@ class AuthorService:
                 parent_id=parent_id,
                 solution_files=["solution.hpp"],
                 user_test_files=["test_user.cpp"],
-                env=ProblemEnv(base_image=base_img, apt=["g++"], pip=[]),
+                env=ProblemEnv(base_image=base_img, apt=[], pip=[]),
                 commands=ProblemCommands(
                     build="",
                     user_test="g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test && /tmp/nc_user_test",
@@ -366,7 +366,7 @@ class AuthorService:
             "parent_id": payload.get("parent_id"),
             "solution_files": payload.get("solution_files") or list((payload.get("starter_files") or {}).keys()),
             "user_test_files": payload.get("user_test_files") or list((payload.get("user_test_files_content") or {}).keys()),
-            "env": payload.get("env") or {"base_image": self.config.docker.default_base_image},
+            "env": payload.get("env") or {"base_image": self.config.docker.default_base_image_for(str(payload.get("language") or "python"))},
             "commands": payload.get("commands") or {},
         }
         spec = ProblemSpec.from_dict(spec_dict, source="draft", root_dir=ddir)
@@ -425,7 +425,7 @@ class AuthorService:
             difficulty=difficulty,
             estimated_minutes=estimated_minutes,
             parent_problem=parent,
-            base_image=self.config.docker.default_base_image,
+            base_image=self.config.docker.default_base_image_for(language),
         )
         client = AIClient(self.config.ai)
         raw = client.chat(messages, model=self.config.ai.effective_author_model)

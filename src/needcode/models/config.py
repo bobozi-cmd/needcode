@@ -9,6 +9,7 @@ from typing import Any
 DEFAULT_QBANK_REPO = "https://github.com/bobozi-cmd/needcode.git"
 DEFAULT_QBANK_BRANCH = "QBank"
 DEFAULT_BASE_IMAGE = "ubuntu24-py312"
+DEFAULT_CPP_BASE_IMAGE = "ubuntu24-cpp17"
 
 
 class CoachMode(str, Enum):
@@ -45,6 +46,7 @@ class QBankSource:
 @dataclass
 class DockerConfig:
     default_base_image: str = DEFAULT_BASE_IMAGE
+    default_cpp_base_image: str = DEFAULT_CPP_BASE_IMAGE
     force_base_image: str = ""
     base_images_repo: str = ""
     base_images_branch: str = "base-images"
@@ -54,9 +56,15 @@ class DockerConfig:
     command_timeout_seconds: int = 120
     generate_devcontainer: bool = True
 
+    def default_base_image_for(self, language: str) -> str:
+        if language.strip().lower() in {"cpp", "c++", "cc", "cxx", "c"}:
+            return self.default_cpp_base_image
+        return self.default_base_image
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "default_base_image": self.default_base_image,
+            "default_cpp_base_image": self.default_cpp_base_image,
             "force_base_image": self.force_base_image,
             "base_images_repo": self.base_images_repo,
             "base_images_branch": self.base_images_branch,
@@ -71,6 +79,7 @@ class DockerConfig:
     def from_dict(cls, data: dict[str, Any]) -> DockerConfig:
         return cls(
             default_base_image=str(data.get("default_base_image") or DEFAULT_BASE_IMAGE),
+            default_cpp_base_image=str(data.get("default_cpp_base_image") or DEFAULT_CPP_BASE_IMAGE),
             force_base_image=str(data.get("force_base_image") or ""),
             base_images_repo=str(data.get("base_images_repo") or ""),
             base_images_branch=str(data.get("base_images_branch") or "base-images"),

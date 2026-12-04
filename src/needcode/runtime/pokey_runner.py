@@ -90,7 +90,7 @@ class PokeyRunner:
             return self.config.docker.force_base_image
         if problem.env.base_image:
             return problem.env.base_image
-        return self.config.docker.default_base_image
+        return self.config.docker.default_base_image_for(problem.language)
 
     def write_pokey_yaml(
         self,
@@ -169,7 +169,7 @@ class PokeyRunner:
                 "remote_user": None,
                 "ports": [],
                 "mounts": [],
-                "vscode_extensions": ["ms-python.python"],
+                "vscode_extensions": (["llvm-vs-code-extensions.vscode-clangd", "ms-vscode.cmake-tools"] if problem.language in {"cpp", "c++", "c"} else ["ms-python.python"]),
             },
         }
 

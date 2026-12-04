@@ -125,6 +125,11 @@ class NeedCodeTests(unittest.TestCase):
 
         spec = author.create_manual_draft("sample-py", language="python", difficulty="easy")
         self.assertEqual(spec.id, "sample-py")
+        self.assertEqual(spec.env.base_image, "ubuntu24-py312")
+
+        cpp_spec = author.create_manual_draft("sample-cpp", language="cpp", difficulty="easy")
+        self.assertEqual(cpp_spec.env.base_image, "ubuntu24-cpp17")
+        self.assertEqual(cpp_spec.env.apt, [])
         self.assertFalse(author.is_verified("sample-py"))
 
         report = author.verify_draft("sample-py")
