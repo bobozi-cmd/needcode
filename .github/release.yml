@@ -1,0 +1,36 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+    authors:
+      - dependabot
+  categories:
+    - title: "🚀 Features"
+      labels:
+        - feature
+        - feat
+        - enhancement
+    - title: "🐛 Bug Fixes"
+      labels:
+        - bug
+        - fix
+    - title: "📝 QBank & Problems"
+      labels:
+        - qbank
+        - problems
+    - title: "🐳 Code Environments"
+      labels:
+        - code-env
+        - docker
+    - title: "📚 Documentation"
+      labels:
+        - documentation
+        - docs
+    - title: "🔧 Maintenance"
+      labels:
+        - chore
+        - ci
+        - refactor
+    - title: "📦 Other Changes"
+      labels:
+        - "*"

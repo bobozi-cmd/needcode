@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build and test dependencies
+        run: python -m pip install --upgrade pip build setuptools wheel PyYAML typer rich
+
+      - name: Download and install pokeymans wheel from GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf /tmp/pokey-release && mkdir -p /tmp/pokey-release
+          gh release download --repo bobozi-cmd/pokeymans -p '*.whl' -D /tmp/pokey-release
+          python -m pip install /tmp/pokey-release/pokeymans-*.whl
+          pokey --version
+
+      - name: Run unit tests
+        run: PYTHONPATH=src python -m unittest discover -s tests -v
+
+      - name: Build and smoke-test wheel
+        run: |
+          python -m build --no-isolation
+          python -m venv /tmp/smoke-venv
+          /tmp/smoke-venv/bin/pip install /tmp/pokey-release/pokeymans-*.whl
+          /tmp/smoke-venv/bin/pip install dist/needcode-*.whl
+          /tmp/smoke-venv/bin/needcode --version
+          /tmp/smoke-venv/bin/nc --version
+          /tmp/smoke-venv/bin/needcode --help > /dev/null

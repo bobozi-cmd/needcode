@@ -10,13 +10,58 @@ Built to prevent coding fundamental degradation in the AI-coding era:
 
 ---
 
-## Install
+## Install from GitHub Releases
+
+Prerequisite: install [pokeymans](https://github.com/bobozi-cmd/pokeymans/releases) in the same Python environment first.
+
+### Option 1: Using GitHub CLI (`gh`) — Recommended
 
 ```bash
-# Prerequisite: install pokeymans in the same Python environment
+rm -rf /tmp/needcode-release && mkdir -p /tmp/needcode-release
+gh release download --repo bobozi-cmd/pokeymans -p '*.whl' -D /tmp/needcode-release
+gh release download --repo bobozi-cmd/needcode -p '*.whl' -D /tmp/needcode-release
+pip install --force-reinstall /tmp/needcode-release/pokeymans-*.whl /tmp/needcode-release/needcode-*.whl
+needcode --version
+```
+
+To install a specific release tag (e.g. `v0.1.0`):
+
+```bash
+gh release download v0.1.0 --repo bobozi-cmd/needcode -p '*.whl' -D /tmp/needcode-release
+pip install --force-reinstall /tmp/needcode-release/needcode-*.whl
+```
+
+### Option 2: Direct Download / `pip install`
+
+1. Download `pokeymans-*.whl` from `https://github.com/bobozi-cmd/pokeymans/releases` and `needcode-*.whl` from `https://github.com/bobozi-cmd/needcode/releases`.
+2. Install both wheels:
+
+```bash
+pip install --force-reinstall ./pokeymans-*.whl ./needcode-*.whl
+needcode --version
+```
+
+---
+
+## Build from Source (`.whl`)
+
+```bash
+# Prerequisite: pokeymans installed in the same Python environment
 python3 -m build --wheel --no-isolation
 pip install --force-reinstall dist/needcode-*.whl
 needcode --version
+```
+
+---
+
+## Cutting a New Release
+
+`setup.py` automatically links the wheel version to the current git tag and short commit SHA (`<tag>+g<sha>`), and `.github/workflows/release.yml` automatically downloads the latest `pokeymans` wheel, runs the unit test suite, builds `dist/*.whl` + `dist/*.tar.gz` + `SHA256SUMS.txt`, smoke-tests the wheel, and publishes a GitHub Release whenever a `v*` tag is pushed:
+
+```bash
+git checkout main && git pull
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
 ```
 
 ---
