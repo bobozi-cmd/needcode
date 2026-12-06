@@ -1,0 +1,29 @@
+id: arena-allocator-cpp
+title: 实现简单的 Arena 内存分配器
+type: standard
+difficulty: easy
+estimated_minutes: 30
+language: cpp
+tags:
+- memory
+- allocator
+- alignment
+- systems
+summary: 使用 C++17 实现固定容量的 Arena 内存分配器。
+parent_id: null
+solution_files:
+- solution.hpp
+user_test_files:
+- test_user.cpp
+env:
+  base_image: cpp
+  apt: []
+  pip: []
+  env: {}
+  gpus: null
+commands:
+  build: ''
+  user_test: g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test &&
+    /tmp/nc_user_test
+  verify_test: g++ -std=c++17 -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test
+    && /tmp/nc_verify_test

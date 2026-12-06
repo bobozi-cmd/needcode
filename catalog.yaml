@@ -1,28 +1,42 @@
-version: "1"
-branch: "QBank"
+version: '1'
+branch: QBank
 problems:
-  - id: two-sum-py
-    title: Two Sum (Python)
-    type: standard
-    difficulty: easy
-    estimated_minutes: 15
-    language: python
-    tags:
-      - array
-      - hash-table
-    summary: Find two distinct indices whose elements add up to target in O(n) time.
-    parent_id: null
-    path: problems/two-sum-py
-
-  - id: two-sum-cpp
-    title: Two Sum (C++17)
-    type: standard
-    difficulty: easy
-    estimated_minutes: 15
-    language: cpp
-    tags:
-      - array
-      - hash-table
-    summary: Find two distinct indices whose elements add up to target in O(n) time (C++17).
-    parent_id: null
-    path: problems/two-sum-cpp
+- id: arena-allocator-cpp
+  title: 实现简单的 Arena 内存分配器
+  type: standard
+  difficulty: easy
+  estimated_minutes: 30
+  language: cpp
+  tags:
+  - memory
+  - allocator
+  - alignment
+  - systems
+  summary: 使用 C++17 实现固定容量的 Arena 内存分配器。
+  parent_id: null
+  path: problems/arena-allocator-cpp
+- id: two-sum-cpp
+  title: Two Sum (C++17)
+  type: standard
+  difficulty: easy
+  estimated_minutes: 15
+  language: cpp
+  tags:
+  - array
+  - hash-table
+  summary: Find two distinct indices whose elements add up to target in O(n) time
+    (C++17).
+  parent_id: null
+  path: problems/two-sum-cpp
+- id: two-sum-py
+  title: Two Sum (Python)
+  type: standard
+  difficulty: easy
+  estimated_minutes: 15
+  language: python
+  tags:
+  - array
+  - hash-table
+  summary: Find two distinct indices whose elements add up to target in O(n) time.
+  parent_id: null
+  path: problems/two-sum-py
