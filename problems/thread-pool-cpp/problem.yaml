@@ -1,0 +1,28 @@
+id: thread-pool-cpp
+title: 实现固定大小的线程池
+type: standard
+difficulty: medium
+estimated_minutes: 60
+language: cpp
+tags:
+- concurrency
+- thread-pool
+- synchronization
+summary: 使用 C++17 实现支持任务结果和异常传播的固定大小线程池。
+parent_id: null
+solution_files:
+- solution.hpp
+user_test_files:
+- test_user.cpp
+env:
+  base_image: cpp
+  apt: []
+  pip: []
+  env: {}
+  gpus: null
+commands:
+  build: ''
+  user_test: g++ -std=c++17 -pthread -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test &&
+    /tmp/nc_user_test
+  verify_test: g++ -std=c++17 -pthread -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test
+     && timeout 45s /tmp/nc_verify_test
