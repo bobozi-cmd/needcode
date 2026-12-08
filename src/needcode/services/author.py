@@ -221,6 +221,9 @@ class AuthorService:
                 )
             }
         else:
+            cmake_project = re.sub(r"[^a-zA-Z0-9_]+", "_", slug)
+            if not cmake_project or cmake_project[0].isdigit():
+                cmake_project = f"nc_{cmake_project}"
             spec = ProblemSpec(
                 id=slug,
                 title=display_title,
@@ -228,18 +231,51 @@ class AuthorService:
                 difficulty=Difficulty(difficulty.lower()),
                 estimated_minutes=estimated_minutes,
                 tags=["practice"],
-                summary=f"Implement {display_title} in C++17.",
+                summary=f"Implement {display_title} in C++17 (CMake + GoogleTest).",
                 parent_id=parent_id,
                 solution_files=["solution.hpp"],
                 user_test_files=["test_user.cpp"],
+                build_files=["CMakeLists.txt"],
                 env=ProblemEnv(base_image=base_img, apt=[], pip=[]),
                 commands=ProblemCommands(
                     build="",
-                    user_test="g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test && /tmp/nc_user_test",
-                    verify_test="g++ -std=c++17 -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test && /tmp/nc_verify_test",
+                    user_test=(
+                        "rm -rf /tmp/nc_build_user && "
+                        "cmake -S . -B /tmp/nc_build_user -DCMAKE_BUILD_TYPE=Release && "
+                        "cmake --build /tmp/nc_build_user --target user_tests && "
+                        "/tmp/nc_build_user/user_tests"
+                    ),
+                    verify_test=(
+                        "rm -rf /tmp/nc_build_verify && "
+                        "cmake -S . -B /tmp/nc_build_verify -DCMAKE_BUILD_TYPE=Release && "
+                        "cmake --build /tmp/nc_build_verify --target verify_tests && "
+                        "/tmp/nc_build_verify/verify_tests"
+                    ),
                 ),
             )
             starter = {
+                "CMakeLists.txt": (
+                    "cmake_minimum_required(VERSION 3.16)\n"
+                    f"project({cmake_project} LANGUAGES CXX)\n\n"
+                    "set(CMAKE_CXX_STANDARD 17)\n"
+                    "set(CMAKE_CXX_STANDARD_REQUIRED ON)\n"
+                    "set(CMAKE_CXX_EXTENSIONS OFF)\n"
+                    "set(CMAKE_EXPORT_COMPILE_COMMANDS ON)\n\n"
+                    "find_package(GTest REQUIRED)\n"
+                    "enable_testing()\n\n"
+                    'if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_user.cpp")\n'
+                    "    add_executable(user_tests test_user.cpp)\n"
+                    "    target_compile_options(user_tests PRIVATE -Wall -Wextra)\n"
+                    "    target_link_libraries(user_tests PRIVATE GTest::gtest_main)\n"
+                    "    add_test(NAME user_tests COMMAND user_tests)\n"
+                    "endif()\n\n"
+                    'if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_verify.cpp")\n'
+                    "    add_executable(verify_tests test_verify.cpp)\n"
+                    "    target_compile_options(verify_tests PRIVATE -Wall -Wextra)\n"
+                    "    target_link_libraries(verify_tests PRIVATE GTest::gtest_main)\n"
+                    "    add_test(NAME verify_tests COMMAND verify_tests)\n"
+                    "endif()\n"
+                ),
                 "solution.hpp": (
                     "#pragma once\n\n"
                     "inline int solve(int x) {\n"
@@ -247,31 +283,25 @@ class AuthorService:
                     "    (void)x;\n"
                     "    return 0;\n"
                     "}\n"
-                )
+                ),
             }
             user_tests = {
                 "test_user.cpp": (
-                    "#include <cassert>\n"
-                    "#include <iostream>\n"
+                    "#include <gtest/gtest.h>\n"
                     '#include "solution.hpp"\n\n'
-                    "int main() {\n"
-                    "    assert(solve(2) == 4);\n"
-                    '    std::cout << "User tests passed!\\n";\n'
-                    "    return 0;\n"
+                    "TEST(UserTests, Example) {\n"
+                    "    EXPECT_EQ(solve(2), 4);\n"
                     "}\n"
                 )
             }
             verify_tests = {
                 "test_verify.cpp": (
-                    "#include <cassert>\n"
-                    "#include <iostream>\n"
+                    "#include <gtest/gtest.h>\n"
                     '#include "solution.hpp"\n\n'
-                    "int main() {\n"
-                    "    assert(solve(2) == 4);\n"
-                    "    assert(solve(0) == 0);\n"
-                    "    assert(solve(-3) == -6);\n"
-                    '    std::cout << "Verify tests passed!\\n";\n'
-                    "    return 0;\n"
+                    "TEST(VerifyTests, BasicCases) {\n"
+                    "    EXPECT_EQ(solve(2), 4);\n"
+                    "    EXPECT_EQ(solve(0), 0);\n"
+                    "    EXPECT_EQ(solve(-3), -6);\n"
                     "}\n"
                 )
             }
@@ -284,12 +314,22 @@ class AuthorService:
                 )
             }
 
+        manual_build_note = ""
+        if lang == "cpp":
+            manual_build_note = (
+                "\n## Manual Build & Test (Inside Container)\n\n"
+                "```bash\n"
+                "cmake -B build && cmake --build build && ctest --test-dir build --output-on-failure\n"
+                "```\n"
+            )
+
         statement = (
             f"# {display_title}\n\n"
             "## Problem Description\n\n"
             "Describe the problem, input/output contract, and edge cases here.\n\n"
             "## Unit Test Expectations\n\n"
             "Write your own tests in the user test file covering normal and edge cases.\n"
+            f"{manual_build_note}"
         )
         hints = {
             "level1": "Think about the simplest invariant connecting input to output.",
@@ -354,6 +394,19 @@ class AuthorService:
                 f"Draft {slug!r} already exists at {ddir}. Pass --force or refine it directly."
             )
 
+        starter_map = {str(k): str(v) for k, v in (payload.get("starter_files") or {}).items()}
+        build_files = [str(f) for f in (payload.get("build_files") or [])]
+        if not build_files and "CMakeLists.txt" in starter_map:
+            build_files = ["CMakeLists.txt"]
+        solution_files = [
+            str(f)
+            for f in (
+                payload.get("solution_files")
+                or [k for k in starter_map.keys() if k not in build_files]
+            )
+            if str(f) not in build_files
+        ]
+
         spec_dict = {
             "id": slug,
             "title": payload.get("title") or slug,
@@ -364,8 +417,9 @@ class AuthorService:
             "tags": payload.get("tags") or [],
             "summary": payload.get("summary") or "",
             "parent_id": payload.get("parent_id"),
-            "solution_files": payload.get("solution_files") or list((payload.get("starter_files") or {}).keys()),
+            "solution_files": solution_files,
             "user_test_files": payload.get("user_test_files") or list((payload.get("user_test_files_content") or {}).keys()),
+            "build_files": build_files,
             "env": payload.get("env") or {"base_image": self.config.docker.default_base_image_for(str(payload.get("language") or "python"))},
             "commands": payload.get("commands") or {},
         }

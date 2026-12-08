@@ -23,6 +23,7 @@ You MUST respond with a single valid JSON object (no surrounding prose) matching
   "parent_id": null,
   "solution_files": ["solution.py"],
   "user_test_files": ["test_user.py"],
+  "build_files": [],
   "env": {
     "base_image": "python",
     "apt": [],
@@ -54,8 +55,16 @@ You MUST respond with a single valid JSON object (no surrounding prose) matching
 }
 
 Strict engineering rules:
-1. For Python: use standard library `unittest` (zero external pip dependencies). Starter solution MUST raise `NotImplementedError` or return a dummy wrong value so starter FAILS `verify_test`.
-2. For C++: use `env.base_image: "cpp"` with `env.apt: []` (g++-13, clang, cmake, ninja, gdb, valgrind are preinstalled), C++17 (`g++ -std=c++17 -O2 -Wall -Wextra`), header-only or single translation unit, and zero external test frameworks (plain `<cassert>` / helper assertions returning non-zero on failure). Keep `commands.build: ""` and compile inside `user_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_user.cpp -o /tmp/nc_user_test && /tmp/nc_user_test`) and `verify_test` (`g++ -std=c++17 -O2 -Wall -Wextra test_verify.cpp -o /tmp/nc_verify_test && /tmp/nc_verify_test`) so both commands are self-contained.
+1. For Python: use standard library `unittest` (zero external pip dependencies). Set `build_files: []`. Starter solution MUST raise `NotImplementedError` or return a dummy wrong value so starter FAILS `verify_test`.
+2. For C++:
+   - Use `env.base_image: "cpp"` with `env.apt: []` (g++-13, clang, clangd, cmake, ninja, GoogleTest `libgtest-dev`/`libgmock-dev`, gdb, valgrind are preinstalled).
+   - Standardize on **CMake + GoogleTest (`GTest::gtest_main`)** so users can also manually run `cmake -B build && cmake --build build && ctest --test-dir build --output-on-failure`.
+   - Set `solution_files: ["solution.hpp"]`, `user_test_files: ["test_user.cpp"]`, and `build_files: ["CMakeLists.txt"]`.
+   - Put `CMakeLists.txt` inside `starter_files` (single source of truth; do NOT duplicate it in `reference_files` or `verify_test_files_content`). `CMakeLists.txt` MUST set C++17, `CMAKE_EXPORT_COMPILE_COMMANDS ON`, call `find_package(GTest REQUIRED)` and `enable_testing()`, and conditionally define `user_tests` (`if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_user.cpp")`) and `verify_tests` (`if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_verify.cpp")`) linked against `GTest::gtest_main` with `-Wall -Wextra` and `add_test(...)`.
+   - Write both `test_user.cpp` and `test_verify.cpp` using `#include <gtest/gtest.h>` and `TEST(...)` macros (no custom `main()`; `GTest::gtest_main` provides `main`).
+   - Keep `commands.build: ""` and use isolated out-of-tree `/tmp` build directories in commands so `/workspace` stays clean:
+     - `commands.user_test`: `"rm -rf /tmp/nc_build_user && cmake -S . -B /tmp/nc_build_user -DCMAKE_BUILD_TYPE=Release && cmake --build /tmp/nc_build_user --target user_tests && /tmp/nc_build_user/user_tests"`
+     - `commands.verify_test`: `"rm -rf /tmp/nc_build_verify && cmake -S . -B /tmp/nc_build_verify -DCMAKE_BUILD_TYPE=Release && cmake --build /tmp/nc_build_verify --target verify_tests && /tmp/nc_build_verify/verify_tests"`
 3. `reference_files` MUST pass BOTH `user_test` and `verify_test` 100%.
 4. `starter_files` MUST compile cleanly and FAIL `verify_test`.
 5. `verify_test_files_content` MUST thoroughly test normal cases, edge cases (empty/min/max/duplicates/negatives), and at least one larger performance/stress sanity case.

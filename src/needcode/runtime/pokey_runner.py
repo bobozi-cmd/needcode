@@ -401,6 +401,16 @@ class PokeyRunner:
                 check=False,
             )
 
+    def _copy_build_files(self, problem: ProblemSpec, stage: Path) -> None:
+        """Stage problem build scaffolding (e.g. CMakeLists.txt) from starter/ for isolated runs."""
+        if not problem.starter_dir or not problem.starter_dir.is_dir():
+            return
+        build_files = list(problem.build_files)
+        if not build_files and (problem.starter_dir / "CMakeLists.txt").is_file():
+            build_files = ["CMakeLists.txt"]
+        if build_files:
+            _copy_selected_files(problem.starter_dir, build_files, stage)
+
     def run_verify_tests(
         self,
         problem: ProblemSpec,
@@ -413,6 +423,7 @@ class PokeyRunner:
 
         with tempfile.TemporaryDirectory(prefix="needcode_verify_") as tmp:
             stage = Path(tmp)
+            self._copy_build_files(problem, stage)
             if problem.solution_files:
                 _copy_selected_files(workspace_dir, problem.solution_files, stage)
             else:
@@ -438,6 +449,7 @@ class PokeyRunner:
 
         with tempfile.TemporaryDirectory(prefix="needcode_checkut_") as tmp:
             stage = Path(tmp)
+            self._copy_build_files(problem, stage)
             _copy_dir_contents(problem.reference_dir, stage)
             if problem.user_test_files:
                 _copy_selected_files(workspace_dir, problem.user_test_files, stage)
@@ -464,6 +476,7 @@ class PokeyRunner:
         """Run an arbitrary `(code_dir, tests_dir)` pair in an isolated temp dir inside container."""
         with tempfile.TemporaryDirectory(prefix=f"needcode_{kind}_") as tmp:
             stage = Path(tmp)
+            self._copy_build_files(problem, stage)
             _copy_dir_contents(code_dir, stage)
             _copy_dir_contents(tests_dir, stage)
             cmd = self._compose_cmd(problem.commands.build, test_command)

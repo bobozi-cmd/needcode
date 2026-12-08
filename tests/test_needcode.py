@@ -132,6 +132,10 @@ class NeedCodeTests(unittest.TestCase):
         self.assertEqual(cfg.docker.base_images_branch, "code-env")
         self.assertEqual(cfg.docker.default_base_image_for("cuda"), "cuda")
         self.assertEqual(cpp_spec.env.apt, [])
+        self.assertEqual(cpp_spec.build_files, ["CMakeLists.txt"])
+        self.assertIn("cmake", cpp_spec.commands.user_test)
+        self.assertTrue((cpp_spec.starter_dir / "CMakeLists.txt").is_file())
+        self.assertIn("gtest/gtest.h", (cpp_spec.user_tests_dir / "test_user.cpp").read_text(encoding="utf-8"))
         self.assertFalse(author.is_verified("sample-py"))
 
         report = author.verify_draft("sample-py")

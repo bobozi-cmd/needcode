@@ -82,6 +82,7 @@ class ProblemSpec:
     parent_id: str | None = None
     solution_files: list[str] = field(default_factory=list)
     user_test_files: list[str] = field(default_factory=list)
+    build_files: list[str] = field(default_factory=list)
     env: ProblemEnv = field(default_factory=ProblemEnv)
     commands: ProblemCommands = field(default_factory=ProblemCommands)
     # Runtime-populated fields (not serialized in problem.yaml)
@@ -128,6 +129,8 @@ class ProblemSpec:
             "env": self.env.to_dict(),
             "commands": self.commands.to_dict(),
         }
+        if self.build_files:
+            payload["build_files"] = list(self.build_files)
         return payload
 
     def to_catalog_entry(self, rel_path: str) -> dict[str, Any]:
@@ -176,6 +179,7 @@ class ProblemSpec:
             parent_id=str(data["parent_id"]) if data.get("parent_id") else None,
             solution_files=[str(f) for f in (data.get("solution_files") or [])],
             user_test_files=[str(f) for f in (data.get("user_test_files") or [])],
+            build_files=[str(f) for f in (data.get("build_files") or [])],
             env=ProblemEnv.from_dict(data.get("env") or {}),
             commands=ProblemCommands.from_dict(data.get("commands") or {}),
             source=source,

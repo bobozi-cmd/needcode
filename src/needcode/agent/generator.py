@@ -47,6 +47,13 @@ def render_agent_md(
     if agent_config.extra_instructions.strip():
         extra = f"\n## Custom User Instructions\n\n{agent_config.extra_instructions.strip()}\n"
 
+    manual_build = ""
+    if "CMakeLists.txt" in problem.build_files:
+        manual_build = (
+            "- Manual CMake build & test inside container: "
+            "`cmake -B build && cmake --build build && ctest --test-dir build --output-on-failure`\n"
+        )
+
     return f"""# NeedCode Coaching Guide (`AGENT.md`)
 
 You are assisting a developer practicing fundamental coding skills with **NeedCode** to prevent skill degradation in the AI-coding era.
@@ -80,7 +87,7 @@ You are assisting a developer practicing fundamental coding skills with **NeedCo
 - Cross-check user's unit tests against reference solution (without revealing reference): `needcode check-ut {problem.id}`
 - Submit (runs user UTs + hidden verification UTs): `needcode submit {problem.id}`
 - Open shell inside the `pokeymans` container: `needcode shell {problem.id}`
-- Request progressive hint: `needcode hint {problem.id} --level 1`
+{manual_build}- Request progressive hint: `needcode hint {problem.id} --level 1`
 {extra}"""
 
 
