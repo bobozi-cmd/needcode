@@ -19,7 +19,7 @@ images:
 - name: cpp
   tag: latest
   description: NeedCode C++ environment (Ubuntu 24.04 + GCC 13/C++17, Clang, clangd,
-    CMake, Ninja, GDB/LLDB, Valgrind)
+    CMake, Ninja, GoogleTest/GMock, GDB/LLDB, Valgrind)
   dockerfile: images/cpp/Dockerfile
   meta: images/cpp/meta.yaml
   registry_ref: ''
@@ -31,6 +31,8 @@ images:
   - cpp
   - cpp17
   - clangd
+  - cmake
+  - gtest
   - cpu
   - perf
   vscode_extensions:

@@ -8,7 +8,7 @@ ARG USER_GID=1000
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# 1. C++17 compilers (GCC 13 + Clang), clangd language server, build tools, debuggers, and perf utilities
+# 1. C++17 compilers (GCC 13 + Clang), clangd language server, CMake/Ninja, GoogleTest/GMock, debuggers, and perf utilities
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash \
     bear \
@@ -27,6 +27,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     htop \
     less \
+    libgmock-dev \
+    libgtest-dev \
     lldb \
     locales \
     lsof \
