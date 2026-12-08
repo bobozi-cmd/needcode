@@ -1,0 +1,30 @@
+id: three-sum-cpp
+title: Three Sum (C++17, CMake + GTest)
+type: standard
+difficulty: medium
+estimated_minutes: 25
+language: cpp
+tags:
+  - array
+  - two-pointers
+  - sorting
+  - cmake
+  - gtest
+summary: Find all unique triplets in an integer vector that sum to zero in O(n^2) time using CMake + GoogleTest.
+parent_id: two-sum-cpp
+solution_files:
+  - solution.hpp
+user_test_files:
+  - test_user.cpp
+build_files:
+  - CMakeLists.txt
+env:
+  base_image: cpp
+  apt: []
+  pip: []
+  env: {}
+  gpus: null
+commands:
+  build: ""
+  user_test: "rm -rf /tmp/nc_build_user && cmake -S . -B /tmp/nc_build_user -DCMAKE_BUILD_TYPE=Release && cmake --build /tmp/nc_build_user --target user_tests && /tmp/nc_build_user/user_tests"
+  verify_test: "rm -rf /tmp/nc_build_verify && cmake -S . -B /tmp/nc_build_verify -DCMAKE_BUILD_TYPE=Release && cmake --build /tmp/nc_build_verify --target verify_tests && /tmp/nc_build_verify/verify_tests"

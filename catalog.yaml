@@ -15,6 +15,22 @@ problems:
   summary: 使用 C++17 实现固定容量的 Arena 内存分配器。
   parent_id: null
   path: problems/arena-allocator-cpp
+- id: three-sum-cpp
+  title: Three Sum (C++17, CMake + GTest)
+  type: standard
+  difficulty: medium
+  estimated_minutes: 25
+  language: cpp
+  tags:
+  - array
+  - two-pointers
+  - sorting
+  - cmake
+  - gtest
+  summary: Find all unique triplets in an integer vector that sum to zero in O(n^2)
+    time using CMake + GoogleTest.
+  parent_id: two-sum-cpp
+  path: problems/three-sum-cpp
 - id: two-sum-cpp
   title: Two Sum (C++17)
   type: standard
