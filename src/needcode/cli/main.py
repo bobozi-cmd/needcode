@@ -28,6 +28,7 @@ from needcode.exceptions import NeedCodeError
 from needcode.models.config import CoachMode
 from needcode.models.practice import PracticeStatus
 from needcode.paths import get_paths
+from needcode.qbank.publisher import remove_problem_from_dir, remove_problem_from_git_repo
 from needcode.qbank.registry import QBankManager
 from needcode.runtime.pokey_runner import PokeyRunner
 from needcode.services.author import AuthorService
@@ -278,6 +279,40 @@ def bank_remove_source(name: str) -> None:
     console.print(f"[green]Removed QBank source[/green] `{name}`.")
 
 
+@bank_app.command("remove")
+def bank_remove(
+    problem_id: str = typer.Argument(..., help="Problem ID to remove."),
+    repo: Optional[Path] = typer.Option(
+        None,
+        "--repo",
+        help="Optional local git checkout/worktree directory on the target QBank branch.",
+    ),
+    branch: str = typer.Option("QBank", "--branch", "-b", help="Target git branch when using --repo."),
+    push: bool = typer.Option(False, "--push", help="Push commit to origin/<branch> when using --repo."),
+) -> None:
+    """Remove a problem from local QBank or a git QBank checkout and rebuild catalog.yaml."""
+    try:
+        if repo is not None:
+            removed, sha = remove_problem_from_git_repo(
+                problem_id,
+                repo.expanduser().resolve(),
+                branch=branch,
+                push=push,
+            )
+            console.print(
+                f"[green]Removed[/green] `{problem_id}` from git QBank `{removed}` (commit `{sha}`)."
+            )
+        else:
+            removed = remove_problem_from_dir(
+                problem_id,
+                get_paths().local_qbank_dir,
+                branch="local",
+            )
+            console.print(f"[green]Removed[/green] `{problem_id}` from local QBank: `{removed}`.")
+    except NeedCodeError as exc:
+        _handle_error(exc)
+
+
 # ============================================================================
 # 2. Problem Authoring (`needcode author ...`)
 # ============================================================================
@@ -512,6 +547,18 @@ def author_publish(
         console.print(f"[green]Published[/green] `{draft_id}` to local QBank: `{dest}`.")
 
 
+@author_app.command("delete")
+def author_delete(
+    draft_id: str = typer.Argument(..., help="Draft ID to delete from local drafts."),
+) -> None:
+    """Delete a local authoring draft."""
+    try:
+        removed = AuthorService().delete_draft(draft_id)
+    except NeedCodeError as exc:
+        _handle_error(exc)
+    console.print(f"[green]Deleted draft[/green] `{draft_id}` ({removed}).")
+
+
 # ============================================================================
 # 3. Practice Commands (`start`, `show`, `shell`, `test`, `check-ut`, `submit`, `hint`, `stop`)
 # ============================================================================
@@ -711,6 +758,33 @@ def cmd_stop(
         console.print(f"[green]Stopped container(s):[/green] {', '.join(removed)}")
     else:
         console.print("[yellow]No running container needed stopping.[/yellow]")
+
+
+@app.command("clean")
+def cmd_clean(
+    problem_id: Optional[str] = typer.Argument(None, help="Problem ID to clean (defaults to active problem)."),
+    purge_history: bool = typer.Option(
+        False,
+        "--purge-history",
+        help="Also delete all submission records and saved snapshots for this problem.",
+    ),
+) -> None:
+    """Stop container, delete practice workspace, clear draft state (optionally purge submission history)."""
+    try:
+        res = PracticeService().clean(problem_id, purge_history=purge_history)
+    except NeedCodeError as exc:
+        _handle_error(exc)
+
+    details: list[str] = []
+    if res.stopped_containers:
+        details.append(f"stopped container(s): {', '.join(res.stopped_containers)}")
+    if res.removed_workspace:
+        details.append(f"removed workspace: {res.removed_workspace}")
+    if res.removed_draft_record:
+        details.append("cleared draft state")
+    if purge_history:
+        details.append(f"purged {res.removed_submissions} submission(s)")
+    console.print(f"[green]Cleaned[/green] `{res.problem_id}` ({'; '.join(details) or 'done'}).")
 
 
 # ============================================================================

@@ -609,3 +609,13 @@ class AuthorService:
             overwrite=True,
         )
         return dest, ""
+
+    def delete_draft(self, draft_id: str) -> Path:
+        """Delete a local authoring draft directory."""
+        ddir = self.draft_dir_for(draft_id)
+        if not ddir.is_dir():
+            raise AuthoringError(
+                f"Author draft {draft_id!r} not found in {self.paths.drafts_dir}."
+            )
+        shutil.rmtree(ddir)
+        return ddir

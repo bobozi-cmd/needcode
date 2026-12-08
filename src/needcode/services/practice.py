@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
@@ -19,6 +20,15 @@ from needcode.paths import NeedCodePaths, get_paths
 from needcode.qbank.registry import QBankManager
 from needcode.runtime.pokey_runner import PokeyRunner, pod_name_for_problem
 from needcode.store.db import PracticeStore
+
+
+@dataclass
+class CleanResult:
+    problem_id: str
+    stopped_containers: list[str] = field(default_factory=list)
+    removed_workspace: Path | None = None
+    removed_draft_record: bool = False
+    removed_submissions: int = 0
 
 
 def _copy_tree_contents(src: Path, dst: Path) -> None:
@@ -268,6 +278,41 @@ class PracticeService:
         if draft is None:
             raise WorkspaceError(f"No workspace found for {pid!r}.")
         return self.runner.stop(draft.workspace_dir)
+
+    def clean(
+        self,
+        problem_id: str | None = None,
+        *,
+        purge_history: bool = False,
+    ) -> CleanResult:
+        """Stop pokeymans container, remove workspace directory, clear draft record,
+        and optionally purge all submission history + snapshots for `problem_id`."""
+        pid = self.resolve_problem_id(problem_id)
+        draft = self.store.get_draft(pid)
+        workspace_dir = draft.workspace_dir if draft is not None else self.workspace_dir_for(pid)
+        has_submissions = bool(self.store.list_submissions(problem_id=pid, limit=1))
+
+        if draft is None and not workspace_dir.exists() and not (purge_history and has_submissions):
+            raise WorkspaceError(f"Nothing to clean for {pid!r} (no workspace or draft found).")
+
+        stopped: list[str] = []
+        if workspace_dir.is_dir():
+            stopped = self.runner.stop(workspace_dir)
+            shutil.rmtree(workspace_dir)
+            removed_ws: Path | None = workspace_dir
+        else:
+            removed_ws = None
+
+        removed_draft = self.store.delete_draft(pid)
+        removed_subs = self.store.delete_submissions(pid) if purge_history else 0
+
+        return CleanResult(
+            problem_id=pid,
+            stopped_containers=stopped,
+            removed_workspace=removed_ws,
+            removed_draft_record=removed_draft,
+            removed_submissions=removed_subs,
+        )
 
     def sync_agent(
         self,

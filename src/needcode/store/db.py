@@ -220,6 +220,27 @@ class PracticeStore:
                 (new_status, utc_now_iso(), new_elapsed, problem_id),
             )
 
+    def delete_draft(self, problem_id: str) -> bool:
+        """Delete draft record for `problem_id` and clear `active_problem` if it pointed there."""
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM drafts WHERE problem_id = ?", (problem_id,))
+            deleted = cur.rowcount > 0
+            conn.execute(
+                "DELETE FROM kv_state WHERE key = 'active_problem' AND value = ?",
+                (problem_id,),
+            )
+        return deleted
+
+    def delete_submissions(self, problem_id: str) -> int:
+        """Delete all submission records and snapshot directories for `problem_id`."""
+        records = self.list_submissions(problem_id=problem_id, limit=10000)
+        for rec in records:
+            if rec.snapshot_dir.exists() and rec.snapshot_dir.is_dir():
+                shutil.rmtree(rec.snapshot_dir, ignore_errors=True)
+        with self._connect() as conn:
+            cur = conn.execute("DELETE FROM submissions WHERE problem_id = ?", (problem_id,))
+            return int(cur.rowcount)
+
     @staticmethod
     def _row_to_draft(row: sqlite3.Row) -> DraftState:
         return DraftState(

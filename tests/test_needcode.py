@@ -11,11 +11,16 @@ from unittest.mock import patch
 from needcode.agent.generator import render_agent_md
 from needcode.ai.prompts import extract_json_object
 from needcode.config.store import ConfigStore
+from needcode.exceptions import AuthoringError, QBankError, WorkspaceError
 from needcode.models.config import AgentConfig, CoachMode
 from needcode.models.practice import PracticeStatus, TestRunResult
 from needcode.models.problem import ProblemSpec
 from needcode.paths import get_paths
-from needcode.qbank.publisher import publish_problem_to_dir
+from needcode.qbank.publisher import (
+    publish_problem_to_dir,
+    remove_problem_from_dir,
+    remove_problem_from_git_repo,
+)
 from needcode.qbank.registry import QBankManager
 from needcode.runtime.pokey_runner import PokeyRunner
 from needcode.services.author import AuthorService
@@ -240,6 +245,75 @@ class NeedCodeTests(unittest.TestCase):
 
         parsed = extract_json_object('Here is the draft:\n```json\n{"id": "demo", "title": "Demo"}\n```')
         self.assertEqual(parsed["id"], "demo")
+
+    def test_cleanup_author_delete_bank_remove_and_practice_clean(self) -> None:
+        cfg = self.config_store.load()
+        runner = FakeRunner(cfg, user_pass=True, verify_pass=True)
+        author = AuthorService(paths=self.paths, config_store=self.config_store, runner=runner)
+
+        # 1. Create, verify, publish to local QBank and to a git QBank repo, then delete draft
+        spec = author.create_manual_draft("cleanup-demo", language="python")
+        author.verify_draft("cleanup-demo")
+        author.publish_draft("cleanup-demo")
+
+        git_bank = self.root / "qbank_remove_repo"
+        git_bank.mkdir()
+        subprocess.run(["git", "init", "-b", "QBank"], cwd=str(git_bank), check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.email", "test@needcode.local"], cwd=str(git_bank), check=True)
+        subprocess.run(["git", "config", "user.name", "NeedCode Test"], cwd=str(git_bank), check=True)
+        author.publish_draft("cleanup-demo", git_repo_dir=git_bank, branch="QBank")
+
+        deleted_draft = author.delete_draft("cleanup-demo")
+        self.assertFalse(deleted_draft.exists())
+        with self.assertRaises(AuthoringError):
+            author.delete_draft("cleanup-demo")
+
+        # 2. Practice start + submit, then clean (keep history first, then purge history)
+        store = PracticeStore(self.paths)
+        practice = PracticeService(
+            paths=self.paths,
+            config_store=self.config_store,
+            store=store,
+            runner=runner,
+        )
+        _, draft = practice.start("cleanup-demo")
+        _, sub, _, _ = practice.submit("cleanup-demo")
+        self.assertTrue(draft.workspace_dir.is_dir())
+        self.assertTrue(sub.snapshot_dir.is_dir())
+        self.assertEqual(store.get_active_problem(), "cleanup-demo")
+
+        clean1 = practice.clean("cleanup-demo", purge_history=False)
+        self.assertEqual(clean1.problem_id, "cleanup-demo")
+        self.assertTrue(len(clean1.stopped_containers) == 1)
+        self.assertFalse(draft.workspace_dir.exists())
+        self.assertTrue(clean1.removed_draft_record)
+        self.assertIsNone(store.get_active_problem())
+        # Submission history preserved when purge_history=False
+        self.assertEqual(len(store.list_submissions(problem_id="cleanup-demo")), 1)
+        self.assertTrue(sub.snapshot_dir.is_dir())
+
+        clean2 = practice.clean("cleanup-demo", purge_history=True)
+        self.assertEqual(clean2.removed_submissions, 1)
+        self.assertEqual(len(store.list_submissions(problem_id="cleanup-demo")), 0)
+        self.assertFalse(sub.snapshot_dir.exists())
+        with self.assertRaises(WorkspaceError):
+            practice.clean("cleanup-demo", purge_history=True)
+
+        # 3. Remove from local QBank & git QBank repo and verify catalog.yaml is refreshed
+        removed_local = remove_problem_from_dir("cleanup-demo", self.paths.local_qbank_dir, branch="local")
+        self.assertFalse(removed_local.exists())
+        self.assertNotIn("cleanup-demo", (self.paths.local_qbank_dir / "catalog.yaml").read_text(encoding="utf-8"))
+        with self.assertRaises(QBankError):
+            remove_problem_from_dir("cleanup-demo", self.paths.local_qbank_dir, branch="local")
+
+        removed_git, sha = remove_problem_from_git_repo("cleanup-demo", git_bank, branch="QBank", push=False)
+        self.assertFalse(removed_git.exists())
+        self.assertTrue(bool(sha))
+        self.assertNotIn("cleanup-demo", (git_bank / "catalog.yaml").read_text(encoding="utf-8"))
+        log_out = subprocess.run(
+            ["git", "log", "-1", "--pretty=%s"], cwd=str(git_bank), check=True, capture_output=True, text=True
+        ).stdout.strip()
+        self.assertEqual(log_out, "qbank: remove problem cleanup-demo")
 
 
 if __name__ == "__main__":

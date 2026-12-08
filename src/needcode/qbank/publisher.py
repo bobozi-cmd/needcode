@@ -87,7 +87,7 @@ def publish_problem_to_git_repo(
             stderr = (exc.stderr or "").strip()
             raise QBankError(f"Git error ({' '.join(args)}): {stderr or exc}") from exc
 
-    current_branch = _git(["rev-parse", "--abbrev-ref", "HEAD"], repo_dir)
+    current_branch = _git(["symbolic-ref", "--short", "HEAD"], repo_dir)
     if current_branch != branch:
         raise QBankError(
             f"Target git directory {repo_dir} is on branch {current_branch!r}, expected {branch!r}. "
@@ -106,3 +106,70 @@ def publish_problem_to_git_repo(
     else:
         commit_sha = _git(["rev-parse", "--short=7", "HEAD"], repo_dir)
     return dest, commit_sha
+
+
+def _validate_problem_id(problem_id: str) -> str:
+    cleaned = problem_id.strip()
+    if not cleaned or "/" in cleaned or "\\" in cleaned or cleaned in {".", ".."} or ".." in cleaned:
+        raise QBankError(f"Invalid problem ID: {problem_id!r}")
+    return cleaned
+
+
+def remove_problem_from_dir(
+    problem_id: str,
+    target_bank_dir: Path,
+    *,
+    branch: str = "QBank",
+) -> Path:
+    """Remove `<target_bank_dir>/problems/<problem_id>` and rebuild `catalog.yaml`."""
+    pid = _validate_problem_id(problem_id)
+    target_dir = target_bank_dir / "problems" / pid
+    if not target_dir.is_dir():
+        raise QBankError(f"Problem {pid!r} not found in {target_bank_dir / 'problems'}")
+    shutil.rmtree(target_dir)
+    rebuild_catalog(target_bank_dir, branch=branch)
+    return target_dir
+
+
+def remove_problem_from_git_repo(
+    problem_id: str,
+    repo_dir: Path,
+    *,
+    branch: str = "QBank",
+    push: bool = False,
+) -> tuple[Path, str]:
+    """Remove a problem from `branch` in a git checkout, rebuild catalog, and commit."""
+    pid = _validate_problem_id(problem_id)
+
+    def _git(args: list[str], cwd: Path) -> str:
+        try:
+            proc = subprocess.run(
+                ["git", *args],
+                cwd=str(cwd),
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            return proc.stdout.strip()
+        except subprocess.CalledProcessError as exc:
+            stderr = (exc.stderr or "").strip()
+            raise QBankError(f"Git error ({' '.join(args)}): {stderr or exc}") from exc
+
+    current_branch = _git(["symbolic-ref", "--short", "HEAD"], repo_dir)
+    if current_branch != branch:
+        raise QBankError(
+            f"Target git directory {repo_dir} is on branch {current_branch!r}, expected {branch!r}. "
+            f"Checkout {branch!r} or use a git worktree for {branch!r}."
+        )
+
+    removed = remove_problem_from_dir(pid, repo_dir, branch=branch)
+    _git(["add", "-A", f"problems/{pid}", "catalog.yaml"], repo_dir)
+    status = _git(["status", "--porcelain"], repo_dir)
+    if status:
+        _git(["commit", "-m", f"qbank: remove problem {pid}"], repo_dir)
+        commit_sha = _git(["rev-parse", "--short=7", "HEAD"], repo_dir)
+        if push:
+            _git(["push", "origin", branch], repo_dir)
+    else:
+        commit_sha = _git(["rev-parse", "--short=7", "HEAD"], repo_dir)
+    return removed, commit_sha

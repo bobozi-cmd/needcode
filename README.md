@@ -104,6 +104,7 @@ needcode bank show <problem_id>
 needcode bank sources
 needcode bank add-source <name> <git_url> [--branch QBank]
 needcode bank remove-source <name>
+needcode bank remove <problem_id> [--repo <qbank_checkout> --branch QBank --push]
 ```
 
 ### 2. Problem Authoring (`needcode author`)
@@ -116,6 +117,7 @@ needcode author refine <draft_id> "<revision instruction>"
 needcode author edit <draft_id> [relative_file]
 needcode author verify <draft_id>
 needcode author publish <draft_id> [--repo <qbank_checkout> --branch QBank --push]
+needcode author delete <draft_id>
 ```
 
 ### 3. Practice (`start`, `show`, `shell`, `test`, `check-ut`, `submit`, `hint`, `stop`)
@@ -128,6 +130,7 @@ needcode check-ut [problem_id]
 needcode submit [problem_id] [--notes "..."]
 needcode hint [problem_id] [--level 1|2|3|4] [--question "..."] [--ai]
 needcode stop [problem_id | --all]
+needcode clean [problem_id] [--purge-history]
 ```
 
 ### 4. Practice History & Session Control
