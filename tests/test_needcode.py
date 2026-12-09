@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from needcode._version import resolve_git_version
 from needcode.agent.generator import render_agent_md
 from needcode.ai.prompts import extract_json_object
 from needcode.config.store import ConfigStore
@@ -314,6 +315,50 @@ class NeedCodeTests(unittest.TestCase):
             ["git", "log", "-1", "--pretty=%s"], cwd=str(git_bank), check=True, capture_output=True, text=True
         ).stdout.strip()
         self.assertEqual(log_out, "qbank: remove problem cleanup-demo")
+
+    def test_version_resolution_from_sdist_pkg_info_and_git_tag(self) -> None:
+        # 1. Unpacked sdist without .git must preserve version from PKG-INFO
+        sdist_dir = self.root / "unpacked_sdist"
+        sdist_dir.mkdir()
+        (sdist_dir / "PKG-INFO").write_text(
+            "Metadata-Version: 2.1\nName: needcode\nVersion: 0.1.1+g1234abc\n",
+            encoding="utf-8",
+        )
+        ver, sha, dirty = resolve_git_version(sdist_dir)
+        self.assertEqual(ver, "0.1.1+g1234abc")
+        self.assertEqual(sha, "1234abc")
+        self.assertFalse(dirty)
+
+        (sdist_dir / "PKG-INFO").write_text(
+            "Metadata-Version: 2.1\nName: needcode\nVersion: 0.2.0+gdeadbee.dirty\n",
+            encoding="utf-8",
+        )
+        ver2, sha2, dirty2 = resolve_git_version(sdist_dir)
+        self.assertEqual(ver2, "0.2.0+gdeadbee.dirty")
+        self.assertEqual(sha2, "deadbee")
+        self.assertTrue(dirty2)
+
+        # 2. Real git repo with annotated v0.1.1 tag resolves 0.1.1+g<sha>
+        repo = self.root / "tagged_repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-b", "main"], cwd=str(repo), check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.email", "test@needcode.local"], cwd=str(repo), check=True)
+        subprocess.run(["git", "config", "user.name", "NeedCode Test"], cwd=str(repo), check=True)
+        (repo / "README.md").write_text("hi\n", encoding="utf-8")
+        subprocess.run(["git", "add", "."], cwd=str(repo), check=True)
+        subprocess.run(["git", "commit", "-m", "init"], cwd=str(repo), check=True, capture_output=True)
+        subprocess.run(["git", "tag", "-a", "v0.1.1", "-m", "Release v0.1.1"], cwd=str(repo), check=True)
+        head_sha = subprocess.run(
+            ["git", "rev-parse", "--short=7", "HEAD"],
+            cwd=str(repo),
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        ver3, sha3, dirty3 = resolve_git_version(repo)
+        self.assertEqual(ver3, f"0.1.1+g{head_sha}")
+        self.assertEqual(sha3, head_sha)
+        self.assertFalse(dirty3)
 
 
 if __name__ == "__main__":

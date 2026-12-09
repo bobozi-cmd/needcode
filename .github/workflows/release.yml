@@ -40,13 +40,37 @@ jobs:
       - name: Build wheel and sdist
         run: python -m build --no-isolation
 
-      - name: Smoke-test built wheel
+      - name: Smoke-test built wheel and verify version matches tag
         run: |
+          set -euo pipefail
+          EXPECTED_BASE="${GITHUB_REF_NAME#v}"
+          EXPECTED_SHA="$(git rev-parse --short=7 HEAD)"
+          EXPECTED_VER="${EXPECTED_BASE}+g${EXPECTED_SHA}"
+
+          WHEEL_PATH="$(ls dist/needcode-*.whl)"
+          echo "Built wheel: ${WHEEL_PATH}"
+          case "$(basename "${WHEEL_PATH}")" in
+            needcode-${EXPECTED_BASE}*-py3-none-any.whl) ;;
+            *)
+              echo "ERROR: Wheel filename $(basename "${WHEEL_PATH}") does not match expected version ${EXPECTED_BASE}"
+              exit 1
+              ;;
+          esac
+
           python -m venv /tmp/smoke-venv
           /tmp/smoke-venv/bin/pip install /tmp/pokey-release/pokeymans-*.whl
-          /tmp/smoke-venv/bin/pip install dist/needcode-*.whl
-          /tmp/smoke-venv/bin/needcode --version
-          /tmp/smoke-venv/bin/nc --version
+          /tmp/smoke-venv/bin/pip install "${WHEEL_PATH}"
+
+          PIP_VER="$(/tmp/smoke-venv/bin/pip show needcode | awk -F': ' '/^Version:/ {print $2}')"
+          CLI_VER="$(/tmp/smoke-venv/bin/needcode --version)"
+          NC_VER="$(/tmp/smoke-venv/bin/nc --version)"
+          echo "pip show Version: ${PIP_VER}"
+          echo "needcode --version: ${CLI_VER}"
+          echo "nc --version: ${NC_VER}"
+
+          test "${PIP_VER}" = "${EXPECTED_VER}"
+          test "${CLI_VER}" = "needcode ${EXPECTED_VER}"
+          test "${NC_VER}" = "needcode ${EXPECTED_VER}"
           /tmp/smoke-venv/bin/needcode --help > /dev/null
 
       - name: Generate SHA256 checksums
@@ -60,6 +84,9 @@ jobs:
           PRERELEASE_FLAG=""
           if [[ "${TAG}" =~ (a|b|rc)[0-9]+$ || "${TAG}" == *-* ]]; then
             PRERELEASE_FLAG="--prerelease"
+          fi
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release delete "${TAG}" --yes
           fi
           gh release create "${TAG}" dist/* \
             --title "${TAG}" \
